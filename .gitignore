@@ -49,10 +49,11 @@ secrets.toml
 # ----- データファイル（大きいのでGitに含めない） -----
 *.xlsx
 *.xls
-*.csv
 *.sqlite
 *.db
 *.parquet
+# ただしStreamlit用データは許可
+!kamikome-streamlit/data/*.csv
 
 # ----- Jupyter -----
 .ipynb_checkpoints/

@@ -41,11 +41,12 @@ env/
 !package.json
 service-account*.json
 
-# データファイル
+# データファイル（大きいもの）
 *.xlsx
-*.csv
 *.sqlite
 *.db
+# ただしリポジトリ内のデータは許可
+!data/*.csv
 
 # ログ
 *.log

@@ -1,33 +1,76 @@
 # -*- coding: utf-8 -*-
 """
-データベース接続モジュール - Supabase / BigQuery 対応
-=====================================================
-環境変数 DB_TYPE で切り替え可能：
-- DB_TYPE=supabase (デフォルト)
-- DB_TYPE=bigquery
+データベース接続モジュール - Supabase / BigQuery / ローカルCSV 対応
+=================================================================
+優先順位:
+1. リポジトリ内のCSVファイル（Streamlit Cloud用）
+2. ローカルExcelファイル（ローカル開発用）
+3. クラウドDB（Supabase/BigQuery）
 """
 
 import os
 import pandas as pd
+from pathlib import Path
 from typing import Optional
 
 # 環境変数でデータベースタイプを判定
-DB_TYPE = os.getenv('DB_TYPE', 'supabase').lower()
+DB_TYPE = os.getenv('DB_TYPE', 'local').lower()
+
+# このファイルのディレクトリを基準にパスを取得
+BASE_DIR = Path(__file__).parent
 
 
-def get_connection():
+def get_data(use_local: bool = True) -> pd.DataFrame:
     """
-    データベース接続を取得
-    DB_TYPE 環境変数に応じて適切な接続を返す
+    データを取得（自動的に最適なソースを選択）
+    
+    優先順位:
+    1. リポジトリ内CSV（data/god_comments.csv）
+    2. ローカルExcel
+    3. クラウドDB
+    
+    Returns:
+        pd.DataFrame: データ
     """
+    
+    # 1. リポジトリ内のCSVを最優先（Streamlit Cloud対応）
+    csv_path = BASE_DIR / 'data' / 'god_comments.csv'
+    if csv_path.exists():
+        try:
+            df = pd.read_csv(csv_path, encoding='utf-8-sig')
+            print(f"✅ CSVから読み込み: {len(df)}行")
+            return df
+        except Exception as e:
+            print(f"CSV読み込みエラー: {e}")
+    
+    # 2. ローカルExcelファイル
+    local_excel_paths = [
+        Path('D:/fastmoss4/kamikome/god_comments_with_roles.xlsx'),
+        BASE_DIR.parent / 'kamikome' / 'god_comments_with_roles.xlsx',
+        Path(os.getenv('LOCAL_DATA_PATH', ''))
+    ]
+    
+    for excel_path in local_excel_paths:
+        if excel_path and excel_path.exists():
+            try:
+                df = pd.read_excel(excel_path)
+                print(f"✅ Excelから読み込み: {len(df)}行")
+                return df
+            except Exception as e:
+                print(f"Excel読み込みエラー ({excel_path}): {e}")
+    
+    # 3. クラウドDB
     if DB_TYPE == 'bigquery':
-        return _get_bigquery_connection()
-    else:
-        return _get_supabase_connection()
+        return _fetch_bigquery_data()
+    elif DB_TYPE == 'supabase':
+        return _fetch_supabase_data()
+    
+    print("⚠️ データソースが見つかりません")
+    return pd.DataFrame()
 
 
-def _get_supabase_connection():
-    """Supabase PostgreSQL 接続"""
+def _fetch_supabase_data() -> pd.DataFrame:
+    """Supabaseから全データ取得"""
     try:
         import psycopg2
         
@@ -43,67 +86,23 @@ def _get_supabase_connection():
                 password=os.getenv('SUPABASE_PASSWORD'),
                 port=os.getenv('SUPABASE_PORT', '5432')
             )
-        return conn
-    except Exception as e:
-        print(f"Supabase接続エラー: {e}")
-        return None
-
-
-def _get_bigquery_connection():
-    """BigQuery 接続（クライアントを返す）"""
-    try:
-        from google.cloud import bigquery
         
-        # 認証情報のパスが環境変数で指定されていれば使用
-        credentials_path = os.getenv('GOOGLE_APPLICATION_CREDENTIALS')
-        if credentials_path:
-            client = bigquery.Client()
-        else:
-            # デフォルト認証を使用
-            client = bigquery.Client()
-        return client
-    except Exception as e:
-        print(f"BigQuery接続エラー: {e}")
-        return None
-
-
-def fetch_all_data() -> pd.DataFrame:
-    """
-    全データを取得
-    
-    Returns:
-        pd.DataFrame: 全コメントデータ
-    """
-    if DB_TYPE == 'bigquery':
-        return _fetch_bigquery_data()
-    else:
-        return _fetch_supabase_data()
-
-
-def _fetch_supabase_data() -> pd.DataFrame:
-    """Supabaseから全データ取得"""
-    conn = _get_supabase_connection()
-    if conn is None:
-        return pd.DataFrame()
-    
-    try:
         query = "SELECT * FROM god_comments ORDER BY id"
         df = pd.read_sql(query, conn)
+        conn.close()
         return df
     except Exception as e:
-        print(f"Supabaseデータ取得エラー: {e}")
+        print(f"Supabase接続エラー: {e}")
         return pd.DataFrame()
-    finally:
-        conn.close()
 
 
 def _fetch_bigquery_data() -> pd.DataFrame:
     """BigQueryから全データ取得"""
-    client = _get_bigquery_connection()
-    if client is None:
-        return pd.DataFrame()
-    
     try:
+        from google.cloud import bigquery
+        
+        client = bigquery.Client()
+        
         project_id = os.getenv('BIGQUERY_PROJECT_ID', 'your-project-id')
         dataset_id = os.getenv('BIGQUERY_DATASET_ID', 'kamikome_data')
         table_id = os.getenv('BIGQUERY_TABLE_ID', 'god_comments')
@@ -115,18 +114,15 @@ def _fetch_bigquery_data() -> pd.DataFrame:
         df = client.query(query).to_dataframe()
         return df
     except Exception as e:
-        print(f"BigQueryデータ取得エラー: {e}")
+        print(f"BigQuery接続エラー: {e}")
         return pd.DataFrame()
 
 
 def get_data_summary() -> dict:
     """
     データの基本統計を取得
-    
-    Returns:
-        dict: 統計情報
     """
-    df = fetch_all_data()
+    df = get_data()
     
     if df.empty:
         return {
@@ -143,68 +139,14 @@ def get_data_summary() -> dict:
         'avg_likes': df['神コメいいね数'].mean() if '神コメいいね数' in df.columns else 0,
     }
     
-    # 感情分布
     if 'AI_大分類' in df.columns:
         summary['emotions'] = df['AI_大分類'].value_counts().to_dict()
     else:
         summary['emotions'] = {}
     
-    # 役割分布
     if '役割_上位' in df.columns:
         summary['roles'] = df['役割_上位'].value_counts().to_dict()
     else:
         summary['roles'] = {}
     
     return summary
-
-
-# ローカルテスト用：Excelファイルから直接読み込み
-def load_local_data(file_path: str = None) -> pd.DataFrame:
-    """
-    ローカルExcelファイルからデータ読み込み（テスト用）
-    
-    Args:
-        file_path: Excelファイルのパス
-        
-    Returns:
-        pd.DataFrame: 読み込んだデータ
-    """
-    if file_path is None:
-        # デフォルトパス
-        file_path = os.getenv(
-            'LOCAL_DATA_PATH',
-            'D:/fastmoss4/kamikome/god_comments_with_roles.xlsx'
-        )
-    
-    try:
-        df = pd.read_excel(file_path)
-        return df
-    except Exception as e:
-        print(f"ローカルファイル読み込みエラー: {e}")
-        return pd.DataFrame()
-
-
-def get_data(use_local: bool = False) -> pd.DataFrame:
-    """
-    データを取得（ローカル/クラウド切り替え可能）
-    
-    Args:
-        use_local: True の場合はローカルファイルから読み込み
-        
-    Returns:
-        pd.DataFrame: データ
-    """
-    # 環境変数でローカルモードを指定可能
-    if os.getenv('USE_LOCAL_DATA', 'false').lower() == 'true':
-        use_local = True
-    
-    if use_local:
-        return load_local_data()
-    else:
-        df = fetch_all_data()
-        # クラウドからデータが取得できない場合はローカルにフォールバック
-        if df.empty:
-            print("クラウドデータが空のため、ローカルファイルから読み込みます...")
-            return load_local_data()
-        return df
-

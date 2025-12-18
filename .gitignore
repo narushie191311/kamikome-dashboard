@@ -58,6 +58,8 @@ secrets.toml
 # ----- Jupyter -----
 .ipynb_checkpoints/
 *.ipynb
+# ただしMercury用ノートブックは許可
+!kamikome-mercury/*.ipynb
 
 # ----- ログ -----
 *.log

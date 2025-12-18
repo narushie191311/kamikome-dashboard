@@ -1,0 +1,26 @@
+# 神コメ分析ダッシュボード - Streamlit版
+# ==================================
+
+# Webフレームワーク
+streamlit>=1.28.0
+
+# データ処理
+pandas>=2.0.0
+numpy>=1.24.0
+openpyxl>=3.1.0  # Excel読み込み
+
+# 可視化
+plotly>=5.18.0
+matplotlib>=3.7.0
+wordcloud>=1.9.0
+
+# 日本語テキスト処理
+janome>=0.5.0
+
+# データベース接続（オプション）
+psycopg2-binary>=2.9.0  # Supabase/PostgreSQL
+google-cloud-bigquery>=3.13.0  # BigQuery
+
+# その他
+python-dotenv>=1.0.0
+

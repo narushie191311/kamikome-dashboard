@@ -1,0 +1,79 @@
+# ======================================
+# 神コメ分析プロジェクト - .gitignore
+# ======================================
+
+# ----- Python -----
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# ----- 仮想環境 -----
+.venv/
+venv/
+ENV/
+env/
+
+# ----- IDE -----
+.idea/
+.vscode/
+*.swp
+*.swo
+.cursor/
+
+# ----- 環境変数・認証情報 -----
+.env
+.env.local
+.env.*.local
+*.json
+!package.json
+service-account*.json
+secrets.toml
+
+# ----- データファイル（大きいのでGitに含めない） -----
+*.xlsx
+*.xls
+*.csv
+*.sqlite
+*.db
+*.parquet
+
+# ----- Jupyter -----
+.ipynb_checkpoints/
+*.ipynb
+
+# ----- ログ -----
+*.log
+logs/
+
+# ----- OS -----
+.DS_Store
+Thumbs.db
+
+# ----- 一時ファイル -----
+*.tmp
+*.temp
+tmp/
+temp/
+
+# ----- 特定の除外 -----
+FASTMOSS_*.xlsx
+カテゴリ別売上ツリーマップ
+fastmosssearch/
+

@@ -1,0 +1,23 @@
+# Streamlit設定ファイル
+# ====================
+
+[server]
+# ファイル変更時に自動リロード
+runOnSave = true
+
+# 最大アップロードサイズ (MB)
+maxUploadSize = 200
+
+[theme]
+# カスタムテーマ設定
+primaryColor = "#FF6B6B"
+backgroundColor = "#0E1117"
+secondaryBackgroundColor = "#262730"
+textColor = "#FAFAFA"
+font = "sans serif"
+
+[browser]
+# ブラウザタブのタイトル
+serverAddress = "localhost"
+gatherUsageStats = false
+

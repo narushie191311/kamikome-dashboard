@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: kamikome-dashboard
+    env: python
+    region: singapore
+    plan: free
+    buildCommand: |
+      pip install --upgrade pip
+      pip install -r requirements.txt
+    startCommand: gunicorn app:server --bind 0.0.0.0:$PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
+      - key: DASH_USER
+        sync: false
+      - key: DASH_PASSWORD
+        sync: false
+
